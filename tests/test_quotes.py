@@ -12,6 +12,7 @@ from quote_assistant.database import (
 )
 from quote_assistant.extraction import (
     ingest_email,
+    ingest_pdf,
     phrase_in_source,
     store_extracted,
     supplier_from_email,
@@ -28,6 +29,7 @@ from quote_assistant.model import Quote
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 CONTRACT_PATH = DATA_DIR / "expected_results.json"
 EMAILS_DIR = DATA_DIR.parent / "evals" / "emails"
+PDFS_DIR = DATA_DIR / "pdfs"
 
 
 class TestLoadQuotes(unittest.TestCase):
@@ -240,6 +242,68 @@ class TestStoreExtracted(unittest.TestCase):
 
         rows = self.conn.execute("SELECT supplier, source_file, record_no FROM review_quotes").fetchall()
         self.assertEqual(rows, [("bluesky-components.example", "E05.txt", 1)])
+
+
+class TestIngestPdf(unittest.TestCase):
+    """Lesson 4.3: a PDF goes through the same pipeline, with its page number stored."""
+
+    PHRASE = "Price: USD 2,150.00 each, outright sale"
+
+    def setUp(self):
+        self.conn = sqlite3.connect(":memory:")  # never touch the real quotes.db
+        create_db(self.conn)
+        self.pages_seen = []
+
+    def tearDown(self):
+        self.conn.close()
+
+    def fake_extract(self, text):
+        """Stand-in model: one quote on the page that has a part number, none elsewhere."""
+        self.pages_seen.append(text)
+        if "P/N:" not in text:
+            return []
+        return [Quote(part_number="TRAIN-PN-008", quantity=4, condition="OH", currency="USD",
+                      price=Decimal("2150.00"), price_basis="PER_UNIT", sale_basis="OUTRIGHT",
+                      core_charge=None, price_phrase=self.PHRASE)]
+
+    def test_quote_is_stored_with_its_page_number(self):
+        outcomes = ingest_pdf(self.conn, PDFS_DIR / "fabrikam_quote.pdf", self.fake_extract, "fabrikam.example")
+
+        self.assertEqual(outcomes, ["ranked"])
+        self.assertEqual(len(self.pages_seen), 2)  # one model call per page
+        row = self.conn.execute(
+            "SELECT quote_id, supplier, unit_price, file_name, row_number, page_number, source_phrase FROM quotes"
+        ).fetchone()
+        self.assertEqual(row, ("fabrikam_quote-1", "fabrikam.example", 215000,
+                               "fabrikam_quote.pdf", 1, 2, self.PHRASE))
+
+    def test_rerun_stores_the_quote_once(self):
+        path = PDFS_DIR / "fabrikam_quote.pdf"
+        ingest_pdf(self.conn, path, self.fake_extract, "fabrikam.example")
+        ingest_pdf(self.conn, path, self.fake_extract, "fabrikam.example")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM quotes").fetchone(), (1,))
+
+    def test_pdf_with_no_text_raises(self):
+        # A blank page stands in for a scanned page: no text layer for pypdf to read.
+        import tempfile
+        from pypdf import PdfWriter
+        writer = PdfWriter()
+        writer.add_blank_page(width=612, height=792)
+        with tempfile.TemporaryDirectory() as tmp:
+            blank = Path(tmp) / "scanned.pdf"
+            with open(blank, "wb") as f:
+                writer.write(f)
+            with self.assertRaisesRegex(ValueError, "OCR"):
+                ingest_pdf(self.conn, blank, self.fake_extract, "fabrikam.example")
+        self.assertEqual(self.pages_seen, [])  # the model is never called
+
+    def test_emails_leave_page_number_empty(self):
+        quote = Quote(part_number="TRAIN-PN-004", quantity=3, condition="SV", currency="USD",
+                      price=Decimal("4875.00"), price_basis="PER_UNIT", sale_basis="OUTRIGHT",
+                      core_charge=None, price_phrase="USD 4,875.00")
+        store_extracted(self.conn, quote, source_file="E06.txt", source_text="USD 4,875.00 each",
+                        supplier="s", record_no=1)
+        self.assertEqual(self.conn.execute("SELECT page_number FROM quotes").fetchone(), (None,))
 
 
 class TestSourceHelpers(unittest.TestCase):

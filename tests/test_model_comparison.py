@@ -51,6 +51,25 @@ class TestProviderRouting(unittest.TestCase):
         hosted.assert_called_once()
         ollama_client.assert_not_called()
 
+    def test_provider_setting_picks_ollama_regardless_of_os(self):
+        # MODEL_PROVIDER, not the operating system, decides the local server.
+        with patch("quote_assistant.model.MODEL_PROVIDER", "ollama"), \
+             patch("quote_assistant.model.require_local_settings"), \
+             patch("quote_assistant.model.lms") as lmstudio, \
+             patch("quote_assistant.model.Client") as ollama_client:
+            ollama_client.return_value.chat.return_value.message.content = EMPTY_REPLY
+            ollama_client.return_value.chat.return_value.eval_duration = None
+            reply = model.ask_model("text", llm_model="qwen3.6:35b")
+        self.assertEqual(reply.provider, "ollama")
+        lmstudio.Client.assert_not_called()
+
+    def test_missing_provider_fails_loudly_before_any_request(self):
+        with patch("quote_assistant.config.MODEL_PROVIDER", None), \
+             patch("quote_assistant.model.Client") as ollama_client:
+            with self.assertRaisesRegex(RuntimeError, "MODEL_PROVIDER"):
+                model.ask_model("text", llm_model="qwen3.6:35b")
+        ollama_client.assert_not_called()
+
     def test_local_models_do_not_go_to_anthropic(self):
         self.assertFalse(model.is_hosted("qwen3.6:35b"))
         self.assertTrue(model.is_hosted("claude-haiku-5-5"))

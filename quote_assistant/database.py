@@ -43,9 +43,9 @@ def insert_review_quote(conn, record):
     """
     sql = (
         "INSERT INTO review_quotes (supplier, part_number, quantity, condition, price, price_basis, "
-        "currency, sale_basis, core_charge, reason, source_file, record_no, source_phrase) "
+        "currency, sale_basis, core_charge, reason, source_file, record_no, page_number, source_phrase) "
         "VALUES (:supplier, :part_number, :quantity, :condition, :price, :price_basis, "
-        ":currency, :sale_basis, :core_charge, :reason, :source_file, :record_no, :source_phrase) "
+        ":currency, :sale_basis, :core_charge, :reason, :source_file, :record_no, :page_number, :source_phrase) "
         "ON CONFLICT (source_file, record_no) DO NOTHING"
     )
     conn.execute(sql, record)
@@ -60,9 +60,9 @@ def insert_extracted_quote(conn, record):
     """
     sql = (
         "INSERT INTO quotes (quote_id, supplier, part_number, quantity, condition, unit_price, "
-        "currency, sale_basis, file_name, row_number, source_phrase) "
+        "currency, sale_basis, file_name, row_number, page_number, source_phrase) "
         "VALUES (:quote_id, :supplier, :part_number, :quantity, :condition, :unit_price, "
-        ":currency, :sale_basis, :file_name, :row_number, :source_phrase) "
+        ":currency, :sale_basis, :file_name, :row_number, :page_number, :source_phrase) "
         "ON CONFLICT (quote_id, supplier) DO NOTHING"
     )
     conn.execute(sql, record)

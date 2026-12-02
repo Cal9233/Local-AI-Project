@@ -4,7 +4,7 @@ Status of each lesson in `learning/CURRICULUM.md`. Update through `/checkpoint` 
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 
-**Current lesson:** 4.3 — Text-based PDFs (calendar weeks 9–12: 4.3, 6, 8; 3.3 still deferred). Default model is `qwen3.6:35b` with prompt V3.
+**Current lesson:** 6 — Retrieval (calendar weeks 9–12: 4.3 done, then 6, 8; 3.3 still deferred). Default model is `qwen3.6:35b` with prompt V3.
 
 ## Milestone 0 — Workstation setup
 - [x] 0.1 Environment on this Linux machine — 2026-11-12: `.venv` created with uv on Python 3.12.16 (set up by Claude on request; system `python3` is 3.14, so activate the venv). Review: explain why the two interpreters differ.
@@ -32,7 +32,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 ## Milestone 4 — Quote extraction pipeline
 - [x] 4.1 Checked extraction examples — 2026-11-26: 8 emails (6 dev / 2 held out) cover EXCHANGE, EUR, ambiguous condition, two line items, core charge, missing currency, lot total, no-offer; E06 hand-checked (4875.00). Grow held-out toward 20 before 4.4.
 - [x] 4.2 Extract → validate → store with source — 2026-11-26: E05 stored in `review_quotes` with price 2750.00, phrase and `missing_currency`, never ranked; field accuracy qwen3.5:9b V2 ×3: dev 100% except condition 23/24, held-out 100%; TIMEOUT 30→60 (learner). Design by learner (separate review table, optional price, review before `unit_price`, rule by data not case ID); code written by Claude on request. Checkpoint: whitespace-normalized phrase match (corrected after reading), `condition_phrase` transfer, GBP → `unsupported_currency`.
-- [ ] 4.3 Text-based PDFs
+- [x] 4.3 Text-based PDFs — 2026-12-02: learner wrote documents.read_pdf_pages (1-based (page, text) tuples; fixed print→return, str[1] indexing, list→tuple); Claude wrote ingest_pdf, page_number column and 4 tests on request. Real run (qwen/qwen3-14b, LM Studio): fabrikam_quote.pdf → TRAIN-PN-008, 4 × USD 2,150.00 OH, page_number 2. Checkpoint: record_no/page predicted; gap: missed that a restarted record_no is silently dropped by ON CONFLICT DO NOTHING, and that a guessed currency from a page without one would be ranked.
 - [x] 4.4 Model comparison (local and hosted) — 2026-11-26: chose qwen3.6:35b (100% held-out on V3, 0 invented, ~5 s/email, local); compared 9b, Opus 5.5, Haiku 5.5 over 22 emails × 3 runs (`docs/MODEL_COMPARISON.md`). E18 (dropped "call for pricing" offer) fixed by one prompt rule tuned on dev twin E21. Learner wired `--model`, found the `python -m` import fix and the model-not-passed bug; remaining work done by Claude on request. Checkpoint: justified the choice (privacy, ~5 s); explained E18 with help; gap: proposed a schema change before writing a failing eval case.
 
 ## Milestone 5 — HTTP API service
@@ -76,3 +76,4 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 - 2026-11-20: Working on a Mac with no Ollama installed (`ollama` not on PATH, nothing on :11434). LM Studio runs `qwen/qwen3-14b` at `localhost:1234` (OpenAI-compatible `/v1/*`). Undecided: install Ollama, use the Linux machine, or switch 2.x to LM Studio.
 - Decision 2026-11-21: roadmap aligned with the 24-week study plan PDF (brief reference S25; suggested dates 2026-11-23 to 2027-05-09). Added lessons 7.4, 10.2, and Milestone 13; split 10 into 10.1/10.2 and 12 into 12.1/12.2; added curl, a keyword-search baseline, named AWS services, GitHub Actions, and Amplitude as a PostHog alternative. No completed lessons affected. The calendar in `CURRICULUM.md` gives the suggested order.
 - Decision 2026-11-23: Mac uses LM Studio via the `lmstudio` SDK (pinned in requirements.txt), Linux uses Ollama; machine is picked by `.env.mac` / `.env.linux`. Resolves the 2026-11-20 note.
+- Decision 2026-12-01: `MODEL_PROVIDER` (ollama / lmstudio) in `.env.mac` / `.env.linux` picks the local server; the OS only picks which env file is read. Linux needs `MODEL_PROVIDER="ollama"` added to `.env.linux`.
