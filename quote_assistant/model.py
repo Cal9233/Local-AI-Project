@@ -10,7 +10,7 @@ import lmstudio as lms
 from ollama import ChatResponse, Client, ResponseError
 from pydantic import BaseModel, Field, ValidationError
 
-from quote_assistant.config import LLM_MODEL, LLM_MODEL_HOST, OS_NAME
+from quote_assistant.config import LLM_MODEL, LLM_MODEL_HOST, MODEL_PROVIDER, require_local_settings
 from quote_assistant.errors import ExtractionError
 
 logger = logging.getLogger(__name__)
@@ -159,20 +159,27 @@ def ask_model(
     """Send the system prompt and the quote as separate messages; return the reply and its stats.
 
     The provider is chosen by model name: "claude-*" goes to the Anthropic API;
-    anything else goes to LM Studio on the Mac or Ollama on Linux.
+    anything else goes to the local server named by MODEL_PROVIDER in the env file
+    ("lmstudio" or "ollama"), at MODEL_HOST.
 
     Raises:
         httpx.TimeoutException (Ollama) / anthropic.APITimeoutError: no reply within `timeout`.
         ollama.ResponseError / anthropic.APIStatusError: the server answered with an error.
+        RuntimeError: the env file is missing or MODEL_PROVIDER / MODEL / MODEL_HOST is invalid.
     """
-    if is_hosted(llm_model):
+    if llm_model and is_hosted(llm_model):
         return _ask_anthropic(quote_text, system_prompt, response_model, llm_model, timeout)
 
-    if OS_NAME == "Darwin":
-        model = lms.llm(llm_model)
-        chat = lms.Chat(system_prompt)
-        chat.add_user_message(quote_text)
-        result = model.respond(chat, response_format=response_model.model_json_schema())
+    require_local_settings()
+
+    if MODEL_PROVIDER == "lmstudio":
+        # lmstudio wants "host:port" without the http:// scheme
+        api_host = LLM_MODEL_HOST.removeprefix("http://").removeprefix("https://")
+        with lms.Client(api_host) as lms_client:
+            model = lms_client.llm.model(llm_model)
+            chat = lms.Chat(system_prompt)
+            chat.add_user_message(quote_text)
+            result = model.respond(chat, response_format=response_model.model_json_schema())
         return ModelReply(content=result.content, model=llm_model, provider="lmstudio")
 
     client = Client(host=LLM_MODEL_HOST, timeout=timeout)

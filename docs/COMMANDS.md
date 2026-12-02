@@ -2,7 +2,7 @@
 
 Commands for working on this project. Run all of them from the project folder unless a note says otherwise.
 
-Last updated: 2026-11-27
+Last updated: 2026-12-01
 
 ## 1. Getting started (machine and project folder)
 
@@ -35,7 +35,7 @@ The packages are listed in `requirements.txt` and installed into `.venv`, which 
 | Task | Command | Notes |
 | --- | --- | --- |
 | Run the quote search (CLI) | `python -m quote_assistant.main` | Asks for a part number, then reads `data/sample_quotes.csv` |
-| Run the model experiment | `python -m quote_assistant.model` | Needs Ollama running (section 4) |
+| Run the model experiment | `python -m quote_assistant.model` | Extracts the Northwind sample quote (RAW + VALIDATED). Needs the server named by `MODEL_PROVIDER` running (sections 4–6) |
 | Run without activating the venv | `.venv/bin/python -m quote_assistant.main` | Same result as activating first |
 | Open a Python shell to test ideas | `python` | Type `exit()` to leave |
 | Load a file, then stay in the shell | `python -i -m quote_assistant.main` | Useful for calling `load_quotes(...)` by hand |
@@ -44,11 +44,42 @@ The packages are listed in `requirements.txt` and installed into `.venv`, which 
 | Run a lesson experiment | `python experiments/hf_practice.py` | Practice code; not part of the app |
 | Run all tests | `python -m pytest tests` | Add `-q` for a short summary |
 | Lint and auto-fix | `ruff check .` / `ruff check . --fix` | Run before committing |
-| Run the extraction eval | `python -m evals.run_eval --runs 3` | `--model`, `--cases E01`, `--split dev`; see the README |
+| Run the extraction eval | `python -m evals.run_eval --runs 3` | `--model`, `--cases E01`, `--split dev`; see the README. On the Mac, `--model` must be an LM Studio model (e.g. `qwen/qwen3-14b`); results are not comparable with the 4.4 runs on `qwen3.6:35b` |
 
 Run every command from the project root. App code lives in `quote_assistant/`, so start it as a module with `-m` (`quote_assistant.main`, not `quote_assistant/main.py`). That way imports like `from quote_assistant.model import ...` resolve.
 
-## 4. Ollama (models)
+## 4. Model settings per machine (env files)
+
+The operating system only picks which env file is read: `.env.mac` on macOS, `.env.linux` on Linux. The file's contents pick the model server, so the same code runs on both machines. Both files are git-ignored (they can hold API keys); copy `.env.example` to create one.
+
+| Setting | Mac (LM Studio) | Linux (Ollama) |
+| --- | --- | --- |
+| `MODEL_PROVIDER` | `"lmstudio"` | `"ollama"` |
+| `MODEL_HOST` | `"http://127.0.0.1:1234"` | `"http://localhost:11434"` |
+| `MODEL` | `"qwen/qwen3-14b"` | `'qwen3.6:35b'` |
+
+| Task | Command | Notes |
+| --- | --- | --- |
+| Create the env file | `cp .env.example .env.mac` (or `.env.linux`) | Then edit the three settings above |
+| Check what the code will use | `python -c "from quote_assistant import config; print(config.MODEL_PROVIDER, config.LLM_MODEL_HOST, config.LLM_MODEL)"` | `None` means the file or a setting is missing |
+| Use the workstation's Ollama from the Mac | In `.env.mac`: `MODEL_PROVIDER="ollama"`, `MODEL_HOST="http://<workstation-host>:11434"`, `MODEL='qwen3.6:35b'` | The workstation must listen on all interfaces (section 6) |
+
+If a setting is missing, the first model call stops with `RuntimeError: Model settings in .../.env.mac: ...` naming what to fix. Code that never calls a model (rules, API search, tests) runs without an env file.
+
+## 5. LM Studio (Mac)
+
+On the Mac, models run in LM Studio, which serves on `http://127.0.0.1:1234`. Start its server and load the model in the LM Studio app first.
+
+| Task | Command | Notes |
+| --- | --- | --- |
+| Check that the server is reachable | `curl http://127.0.0.1:1234/v1/models` | `qwen/qwen3-14b` should be listed, spelled exactly as in `.env.mac` |
+| Extract the sample quote | `python -m quote_assistant.model` | Expected: `RAW: {...}` then `VALIDATED: ...` |
+| Summarize the sample email | `python -m scripts.summarize` | Always uses LM Studio (not yet switched by `MODEL_PROVIDER`) |
+| Run the eval on the Mac's model | `python -m evals.run_eval --runs 1` | Uses `MODEL` from `.env.mac` |
+| Run one eval case | `python -m evals.run_eval --cases E01` | |
+| Look up an `lmstudio` function | `python -c "import lmstudio as lms; help(lms.Chat)"` | Press `q` to quit. Or Cmd+click the name in the editor |
+
+## 6. Ollama (models)
 
 The models run in Ollama at `http://localhost:11434`. `localhost` means the machine that is running Python.
 
@@ -65,10 +96,10 @@ Note (2026-11-18): the `ollama` command was not found in this Mac's terminal. Ei
 | Show a model's details | `ollama show qwen3.5:9b` | Context length, parameters, template |
 | Unload a model from memory | `ollama stop qwen3.5:9b` | |
 | Remove a model | `ollama rm <model>` | Deletes the downloaded files |
-| Use the workstation's Ollama from Python | `OLLAMA_HOST=http://<workstation-host>:11434 python -m quote_assistant.model` | The workstation must listen on all interfaces (next row) |
+| Use the workstation's Ollama from Python | Set `MODEL_HOST="http://<workstation-host>:11434"` in the env file (section 4) | The code reads `MODEL_HOST`, not `OLLAMA_HOST`. The workstation must listen on all interfaces (next row) |
 | Let other machines reach this server | `OLLAMA_HOST=0.0.0.0 ollama serve` | Run this on the workstation |
 
-## 5. API server (FastAPI + uvicorn)
+## 7. API server (FastAPI + uvicorn)
 
 `api.py` is the FastAPI app; `uvicorn` is the program that runs it. In `uvicorn quote_assistant.api:app`, `quote_assistant.api` is the module path (`quote_assistant/api.py` without `.py`) and `app` is the `FastAPI()` variable inside it. The server runs until you stop it, so use a second terminal for the calls.
 
@@ -77,7 +108,7 @@ Note (2026-11-18): the `ollama` command was not found in this Mac's terminal. Ei
 | Start the server (development) | `uvicorn quote_assistant.api:app --reload` | Restarts on every save. Serves `http://127.0.0.1:8000` |
 | Start without activating the venv | `uv run uvicorn quote_assistant.api:app --reload` | |
 | Start on another port | `uvicorn quote_assistant.api:app --reload --port 8001` | Use when 8000 is already taken |
-| Let other machines reach it | `uvicorn quote_assistant.api:app --host 0.0.0.0` | Same idea as `OLLAMA_HOST=0.0.0.0` (section 4) |
+| Let other machines reach it | `uvicorn quote_assistant.api:app --host 0.0.0.0` | Same idea as `OLLAMA_HOST=0.0.0.0` (section 6) |
 | Stop the server | `Ctrl+C` | In the terminal running uvicorn |
 | Check that it is up | `curl http://127.0.0.1:8000/ping` | Expected: `{"status":"ok"}` |
 | Open the interactive docs | `http://127.0.0.1:8000/docs` | In a browser; try each endpoint there |
@@ -86,7 +117,7 @@ Note (2026-11-18): the `ollama` command was not found in this Mac's terminal. Ei
 | Run every contract case over HTTP | `python -m scripts.api_client` | Server must be running; prints OK or MISMATCH per case |
 | Test the API without a server | `python -m pytest tests/test_api.py` | Uses FastAPI's `TestClient` |
 
-## 6. Git
+## 8. Git
 
 | Task | Command |
 | --- | --- |
@@ -99,7 +130,7 @@ Note (2026-11-18): the `ollama` command was not found in this Mac's terminal. Ei
 | See recent history | `git log --oneline -10` |
 | Discard changes to one file | `git restore <file>` (cannot be undone) |
 
-## 7. Claude Code learning commands
+## 9. Claude Code learning commands
 
 Type these inside Claude Code. They are defined in `.claude/commands/`.
 

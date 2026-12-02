@@ -103,3 +103,10 @@ Record meaningful bugs or recurring misconceptions. Preserve the original reason
 - **My original explanation:** The retry-then-flag behaviour applies to the extraction pipeline.
 - **Corrected understanding:** Tracing `extract_quotes` → `extract_quotes_with_reply` → `ask_model` showed one attempt that raises `pydantic.ValidationError`; the retry loop and "Flag for review" live only in the 2.x `main()` demo.
 - **Rule going forward:** Read the function before predicting it (repeat of the 3.3 rule).
+
+## 2026-12-02 — PDF page reading (Lesson 4.3)
+
+- **Symptom:** `read_pdf_pages` first printed pages and returned `None` (also ran on import, so output appeared twice); then returned `['a', 'u']`; then lists instead of tuples.
+- **My original explanation:** Predicted `Path.read_text()` on a PDF would return "a list of dict of text", and that a PDF is a photo needing OCR.
+- **Corrected understanding:** `read_text()` returns one string or raises; on a PDF it raises `UnicodeDecodeError` because page text is compressed inside the file. Text-based PDFs hold text (pypdf extracts it); only scanned PDFs need OCR. `extract_text()[1]` picks one character — the same index-vs-build confusion as lesson 1.5; a pair is built with `(page_number, text)`.
+- **Rule going forward:** A function with a return type must `return`; code under `if __name__ == "__main__":` is the only code that runs a file directly.

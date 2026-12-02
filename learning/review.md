@@ -37,3 +37,9 @@ Keep short retrieval prompts or review metadata for meaningful topics.
 - **Confidence:** low
 - **Next review or exercise:** write the loan-unit email as dev E23 with its expected result, predict the 35b output, run it, then decide whether any change is needed.
 
+## 2026-12-02: Silent failures
+
+- **Recall prompt:** If `ingest_pdf` restarted `record_no` at 1 on each page, what happens to the second quote, and what error do you see? If page 2 has no currency but page 1 says EUR, and the model guesses USD, which table does the quote land in?
+- **Last reviewed:** 2026-12-02 (4.3 checkpoint; answered "wrong page" and "USD → review_quotes")
+- **Confidence:** low
+- **Next review or exercise:** add a second page with a second quote to a test PDF, restart record_no on purpose, count rows before and after.

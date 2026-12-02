@@ -1,4 +1,4 @@
-"""Extract -> validate -> store pipeline for supplier emails.
+"""Extract -> validate -> store pipeline for supplier emails and text-based PDFs.
 
 The model only extracts. Code decides whether a quote can be ranked, does the
 arithmetic, assigns IDs, and checks the model's supporting phrase against the email.
@@ -11,6 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from quote_assistant.database import insert_extracted_quote, insert_review_quote
+from quote_assistant.documents import read_pdf_pages
 from quote_assistant.model import PriceBasis, Quote
 
 CENTS = Decimal("0.01")
@@ -86,6 +87,7 @@ def store_extracted(
     source_text: str,
     supplier: str,
     record_no: int,
+    page_number: int | None = None,
 ) -> str:
     """Store one validated quote: rankable ones in `quotes`, the rest in `review_quotes`.
 
@@ -96,6 +98,7 @@ def store_extracted(
         source_text: full text of that source, used to verify the price phrase.
         supplier: supplier identifier (from the email header, not the model).
         record_no: 1-based position of this quote within the source.
+        page_number: 1-based PDF page the quote came from; None for emails.
 
     Returns:
         "ranked" or "review".
@@ -116,6 +119,7 @@ def store_extracted(
             "reason": reason,
             "source_file": source_file,
             "record_no": record_no,
+            "page_number": page_number,
             "source_phrase": quote.price_phrase,
         })
         return "review"
@@ -131,6 +135,7 @@ def store_extracted(
         "sale_basis": quote.sale_basis.value,
         "file_name": source_file,
         "row_number": record_no,
+        "page_number": page_number,
         "source_phrase": quote.price_phrase,
     })
     return "ranked"
@@ -162,3 +167,46 @@ def ingest_email(
         )
         for i, quote in enumerate(extract(text), start=1)
     ]
+
+
+def ingest_pdf(
+    conn: sqlite3.Connection,
+    path: Path,
+    extract: Callable[[str], list[Quote]],
+    supplier: str,
+) -> list[str]:
+    """Run a text-based PDF through extract -> validate -> store, one page at a time.
+
+    Each page is extracted on its own, so every stored quote knows its page.
+    record_no keeps counting across pages, so it stays unique within the file.
+    Pages with no text are skipped.
+
+    Args:
+        conn: open SQLite connection with the schema created.
+        path: the PDF file.
+        extract: returns validated quotes for a page's text
+            (model.extract_quotes in production, a fake in tests).
+        supplier: who sent the PDF. Given by the caller: a PDF page has no
+            email header, and the model never decides the supplier.
+
+    Returns:
+        One outcome ("ranked" / "review") per extracted quote, in page order.
+
+    Raises:
+        ValueError: no page has any text (likely a scanned PDF, which needs OCR).
+    """
+    pages = [(number, text) for number, text in read_pdf_pages(path) if text.strip()]
+    if not pages:
+        raise ValueError(f"{Path(path).name}: no text on any page; a scanned PDF needs OCR first")
+
+    outcomes = []
+    record_no = 0
+    for page_number, text in pages:
+        for quote in extract(text):
+            record_no += 1
+            outcomes.append(store_extracted(
+                conn, quote,
+                source_file=Path(path).name, source_text=text,
+                supplier=supplier, record_no=record_no, page_number=page_number,
+            ))
+    return outcomes

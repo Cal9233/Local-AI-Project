@@ -8,9 +8,11 @@ CREATE TABLE IF NOT EXISTS quotes (
     unit_price INTEGER NOT NULL CHECK (typeof(unit_price) = 'integer' AND unit_price > 0),
     currency TEXT NOT NULL CHECK (currency IN ('USD', 'EUR')),
     sale_basis TEXT NOT NULL CHECK (sale_basis IN ('EXCHANGE', 'OUTRIGHT')),
-    -- Source: CSV file + row, or email file + record number within that email.
+    -- Source: CSV file + row, or email/PDF file + record number within that file.
     file_name TEXT NOT NULL,
     row_number INTEGER NOT NULL,
+    -- 1-based PDF page the quote came from; NULL for CSV rows and emails.
+    page_number INTEGER CHECK (page_number IS NULL OR page_number > 0),
     -- Exact text from an email supporting the price; NULL for CSV rows.
     source_phrase TEXT,
     quote_date TEXT,
@@ -35,6 +37,7 @@ CREATE TABLE IF NOT EXISTS review_quotes (
     reason TEXT NOT NULL,
     source_file TEXT NOT NULL,
     record_no INTEGER NOT NULL,
+    page_number INTEGER CHECK (page_number IS NULL OR page_number > 0),
     source_phrase TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(source_file, record_no)
