@@ -1,4 +1,8 @@
+import csv
+from decimal import Decimal
+from pathlib import Path
 from langchain_ollama import ChatOllama
+from langchain_core.messages import SystemMessage, HumanMessage
 from quote_assistant.config import LLM_MODEL, BASE_DIR
 from quote_assistant.model import Quote, ModelReply, QuoteWrapper
 
@@ -26,11 +30,32 @@ Rules:
   null if no price is stated.
 """
 
+def load_quotes(path):
+    with open(path, "r") as file:
+        csv_reader = csv.DictReader(file)
+        data = []
+        i = 2
+        for row in csv_reader:
+            row['quantity'] = int(row['quantity'])
+            row['unit_price'] = int(Decimal(row['unit_price']) * 100)
+            row['file_name'] = Path(path).name
+            row['row_number'] = i
+            i += 1
+            data.append(row)
+        return data
+
+quotes = load_quotes(EMAIL_PATH)
+
+messages = [
+    SystemMessage(SYSTEM_PROMPT_V3),
+    HumanMessage(quotes)
+]
+
 def extract_quotes_langchain(email_text, llm_model = LLM_MODEL, timeout=TIMEOUT) -> tuple[list[Quote], ModelReply]:
     llm = ChatOllama(model = llm_model, temperature=0)
-    llm.with_structured_output(QuoteWrapper, include_raw=True)
-    response = llm.invoke(email_text)
+    llm_wrapped = llm.with_structured_output(QuoteWrapper, include_raw=True)
+    response = llm_wrapped.invoke(email_text)
     return response
 
-response = extract_quotes_langchain(SYSTEM_PROMPT_V3)
+response = extract_quotes_langchain(messages)
 print(response)
