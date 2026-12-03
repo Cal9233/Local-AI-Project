@@ -199,6 +199,27 @@ The study plan names AWS as the first hands-on provider and Google Cloud as the 
 
 The plan lists study resources for each stage: the Python 3.12 tutorial, SQLBolt, the FastAPI tutorial, the Ollama quickstart, the hosted-provider quickstarts, the DeepEval quickstart, and Anthropic's article on workflows and agents. [S26-S30, S36, S37] The video's capstone repository and the DataCamp tracks and certification are optional. [S38, S39]
 
+## Additions from the 2026-12-02 skills review
+
+A review of job-posting research found skills that employers ask for and that this brief did not cover. The research and its sources are in `docs/AI_CAREER_RESEARCH.md`. Briefs for the AWS projects are in `docs/AI_PROJECT_IDEAS.md`.
+
+Like the modules above, these are planned. Nothing here is marked as installed or completed.
+
+| Topic or technology | What to learn | Quote-assistant exercise and timing |
+| --- | --- | --- |
+| asyncio | `async def`, `await`, `asyncio.gather`, capping concurrency; why model calls are I/O-bound | Run the evaluation cases concurrently and compare wall time with the one-at-a-time run, for the hosted and the local model (lesson 5.2, weeks 5-8) |
+| NumPy | Embeddings as arrays; cosine similarity by hand | Compute similarity for three passages and one question, then check Qdrant returns the same order (milestone 6) |
+| OWASP lists and guardrails | The OWASP Top 10 for LLM Applications (2026) and for Agentic Applications; checks on model input and output | Mark each risk as handled, not applicable, or open; add one input check and one output check (lesson 7.4) |
+| Larger evaluation set and Pandas | What 22 cases can show compared with 50; DataFrames for comparing runs | Grow the extraction set to 50 fictional emails; tabulate field accuracy by model and prompt version (milestone 8) |
+| Amazon Bedrock | A hosted model endpoint on AWS; least-privilege IAM for the model call | Add a Bedrock adapter that returns the same types as the existing one and run the evaluation set through it (lesson 10.1) |
+| Infrastructure as code | Terraform or AWS CDK; choose one | Define the demo's resources in code so one command creates them and one removes them (lesson 10.1) |
+| Evaluation gate in CI | Evaluations as regression tests; secrets and cost per run | Run a fixed subset of the evaluation set in GitHub Actions and fail the check when held-out accuracy drops (lesson 10.2) |
+| Traces | Traces and spans for one request; OpenTelemetry or Langfuse, not both | Emit one trace per request with a span per step carrying model, prompt version, latency, and token counts (milestone 11) |
+| Quantization and inference engines | Weight precision, GGUF files, llama.cpp, vLLM, OpenAI-compatible endpoints | Compare one model at two quantization levels on memory, speed, and evaluation score; serve a GGUF file with llama.cpp (lesson 12.3, weeks 17-20) |
+| Fine-tuning with LoRA | When a prompt, retrieval, or fine-tuning fits; LoRA, QLoRA, overfitting | Write the decision first, then train a LoRA adapter on the development emails and score it on the held-out emails (lesson 12.4, weeks 21-24) |
+
+Terraform, AWS CDK, and llama.cpp are not Python packages in the project environment. These additions make a full calendar fuller. If it runs tight, defer lesson 12.4 first, then 12.3.
+
 ## Python modules already available
 
 These standard-library modules are included with Python; import them when needed. [S1]
@@ -238,6 +259,11 @@ Do not list standard-library modules as external requirements.
 | `deepeval` | `deepeval` | Organize model-output evaluations and metrics | After a working extraction or RAG baseline |
 | `posthog` | `posthog` | Capture application events and measurements | Working API and deployment stage |
 | `amplitude-analytics` | `amplitude` | Alternative to `posthog` for product analytics | Only if Amplitude is chosen instead of PostHog |
+| `numpy` | `numpy` | Compute cosine similarity by hand before using Qdrant | Retrieval (added 2026-12-02) |
+| `pandas` | `pandas` | Compare evaluation runs by model and prompt version | Evaluation (added 2026-12-02) |
+| `boto3` | `boto3` | Call a model on Amazon Bedrock | Cloud deployment (added 2026-12-02) |
+| `opentelemetry-sdk` or `langfuse` | `opentelemetry` or `langfuse` | Record a trace per request; choose one | Telemetry (added 2026-12-02) |
+| `peft` | `peft` | Train a LoRA adapter on a small model | Fine-tuning lesson 12.4 (added 2026-12-02) |
 
 The currently demonstrated CSV and search features use the standard library. Installation of the listed external packages in the Mac project's environment has not been confirmed in the shared terminal output. This table is a staged learning inventory, not a single installation list. Check each module's current requirements when that exercise begins. [S3, S6, S7, S9, S13-S17, S21-S24, S34]
 
@@ -382,6 +408,8 @@ As the program grows, move repeated logic into functions that return values. Thi
 12. Complete the later Hugging Face/PyTorch and LangChain comparison modules, and prepare a documented demonstration with a clear account of the design and results.
 13. Turn the project into career evidence: test it with a broker or peer, package the portfolio, practice coding and system-design interviews, and begin targeted applications.
 
+The 2026-12-02 skills review added steps to milestones 5, 6, 7, 8, 10, 11, and 12. See "Additions from the 2026-12-02 skills review" above.
+
 Milestone numbers identify lessons. The 24-week calendar below gives the suggested order and pace. Early model API practice can run alongside the Python exercises. Add later infrastructure and framework modules when the functions they depend on are understood and working.
 
 ## 24-week calendar
@@ -436,9 +464,10 @@ The tutoring preference is to use plain explanations, small tasks, hints, and co
 These are optional directions from the study plan. [S25] They start only after milestone 13.
 
 - Own a live system: operate a small pilot across several releases, track user outcomes, investigate failures, restore a backup, and explain one reliability-versus-cost decision to a nontechnical stakeholder.
-- Model depth, when your error analysis justifies it: labeled data, train/dev/test splits, fine-tuning, and overfitting.
+- Model depth beyond lesson 12.4, when your error analysis justifies it: more labeled data, train/dev/test splits, and overfitting.
 - Systems depth: batching, caching, concurrency, and model serving under load.
 - A second portfolio project: apply the same skills to VoiceDoc-AI.
+- An AWS second-project track (added 2026-12-02), with briefs in `docs/AI_PROJECT_IDEAS.md`: serverless RAG over supplier documents, the agent on Bedrock AgentCore, self-hosted inference with vLLM on a GPU instance, and an event-driven document intake pipeline. The AWS Certified AI Practitioner and Generative AI Developer – Professional exams are optional study outlines.
 - The video's optional capstones: build a small language model from scratch to study transformers and optimization, or coordinate several agents to plan, implement, and review one task. [S38]
 
 Fine-tuning and a small from-scratch model are study exercises. Training a new foundation model stays outside the scope.

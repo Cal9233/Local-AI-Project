@@ -8,6 +8,8 @@ The learner is an aviation broker learning to write, debug, explain, and evaluat
 
 * Full brief (source of truth): `docs/PROJECT_BRIEF.md`
 * Lesson plan: `learning/CURRICULUM.md` (includes the 24-week calendar, 2026-11-23 to 2027-05-09) — current status: `learning/PROGRESS.md`
+* Job-skills research and AWS project briefs (2026-12-02): `docs/AI_CAREER_RESEARCH.md`, `docs/AI_PROJECT_IDEAS.md`
+* Main project since 2026-12-02: the Aviation Quote Inbox at `~/projects/Quote-Inbox-AI`. Remaining milestones continue there as stages; the map is at the top of `learning/CURRICULUM.md`. This repository keeps the lesson record and small experiments.
 * Engineering conventions (layers, errors, tests, dependencies, git, security): `docs/ENGINEERING_CONVENTIONS.md` — apply them when reviewing or suggesting code; they describe good code, they do not change who writes it.
 * Exercise contract: `data/sample_quotes.csv` + `data/expected_results.json` (10 checked cases, T01–T10). Do not change expected results unless the learner deliberately changes the contract.
 
@@ -28,7 +30,7 @@ Before tutoring, check `learning/PROGRESS.md` so help matches the current lesson
 ### Environment & conventions
 
 * Python 3.12 in a project `.venv` managed by **uv**; command-line app first, then an HTTP API (Milestone 5); a visual web UI is an optional later extension.
-* Standard library first. Add external packages only at their stage and record them in `requirements.txt`: `ollama`, `pydantic` → `pypdf`, one hosted SDK (`openai` or `anthropic`) → `httpx`, `fastapi`, `uvicorn` → `qdrant-client` → `mcp` → `deepeval` → `posthog` (or `amplitude-analytics`; one of the two) → `huggingface_hub`, `transformers`, `torch`, `langchain` (later ecosystem modules). The 24-week calendar in `learning/CURRICULUM.md` schedules the API packages (week 4), the Hugging Face/PyTorch experiment (week 8), `deepeval` (week 12), and `langchain` (week 16) earlier; follow the calendar when the prerequisite lessons are done. Docker, cloud CLIs, `curl`, and GitHub Actions live outside the venv.
+* Standard library first. Add external packages only at their stage and record them in `requirements.txt`: `ollama`, `pydantic` → `pypdf`, one hosted SDK (`openai` or `anthropic`) → `httpx`, `fastapi`, `uvicorn` → `qdrant-client` → `mcp` → `deepeval` → `posthog` (or `amplitude-analytics`; one of the two) → `huggingface_hub`, `transformers`, `torch`, `langchain` (later ecosystem modules). Added by the 2026-12-02 skills review, each at its lesson: `numpy` (Milestone 6), `pandas` (Milestone 8), `boto3` (lesson 10.1), `opentelemetry-sdk` or `langfuse` (Milestone 11; one of the two), `peft` (lesson 12.4). The 24-week calendar in `learning/CURRICULUM.md` schedules the API packages (week 4), the Hugging Face/PyTorch experiment (week 8), `deepeval` (week 12), and `langchain` (week 16) earlier; follow the calendar when the prerequisite lessons are done. Docker, cloud CLIs, `curl`, GitHub Actions, Terraform or AWS CDK, and llama.cpp live outside the venv.
 * Models run via **Ollama** (local or the Ubuntu GPU workstation). Verify the endpoint before the first request; `localhost` means the machine running Python.
 * Layout: app code in `quote_assistant/` (run as `python -m quote_assistant.main`), helpers in `scripts/`, lesson practice in `experiments/`.
 * `quote_assistant/model.py` plays the role the brief calls `model_practice.py`.

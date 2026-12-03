@@ -4,7 +4,9 @@ Status of each lesson in `learning/CURRICULUM.md`. Update through `/checkpoint` 
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 
-**Current lesson:** 4.3 — Text-based PDFs (calendar weeks 9–12: 4.3, 6, 8; 3.3 still deferred). Default model is `qwen3.6:35b` with prompt V3.
+**Current lesson:** 12.2 — LangChain comparison (in progress on branch `lesson-12.2-langchain-adapter`). Next in calendar order: 4.3 — Text-based PDFs (calendar weeks 9–12: 4.3, 6, 8; 3.3 still deferred). Default model is `qwen3.6:35b` with prompt V3.
+
+**Main project changed 2026-12-02:** the remaining milestones continue as stages in `~/projects/Quote-Inbox-AI` (Aviation Quote Inbox). The lesson-to-stage map is in `learning/CURRICULUM.md`; stage status is in that repository's `learning/PROGRESS.md`. Lessons below stay as the record of work done here.
 
 ## Milestone 0 — Workstation setup
 - [x] 0.1 Environment on this Linux machine — 2026-11-12: `.venv` created with uv on Python 3.12.16 (set up by Claude on request; system `python3` is 3.14, so activate the venv). Review: explain why the two interpreters differ.
@@ -37,6 +39,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 
 ## Milestone 5 — HTTP API service
 - [x] 5 API service — 2026-11-27: GET /quotes and GET /cheapest (required query params) call main.py rules; T01–T10 match over HTTP via httpx (`api_client.py`) and curl; no-match → 200 (`no_match` / `no_eligible_quote`); qty 0/−1 → 400 with `str(e)`, abc/missing → 422; `tests/test_api.py`, 53 pass. Learner designed methods, status codes, layering; debugged `load_quotes` without `()`, unquoted dict keys, `str(e)`; final fixes + tests by Claude on request. Checkpoint: case-sensitive `oh` → 200 `no_eligible_quote`; single formatting rule → tests fail on drift; transfer `max_lead_time_days` (rule in main.py, 400 via api.py).
+- [ ] 5.2 Async model calls
 
 ## Milestone 6 — Document retrieval with evidence
 - [ ] 6 Retrieval
@@ -62,7 +65,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 
 ## Milestone 12 — Ecosystem modules and demonstration
 - [x] 12.1 Run a model directly (Hugging Face, PyTorch) — 2026-11-27: `experiments/hf_practice.py` tokenizes quote strings, input_ids [1,16] → logits [1,16,151936]; padding/attention mask explained; model card: Apache 2.0, ~0.5B params, ~1 GB, CPU-capable.
-- [ ] 12.2 LangChain comparison and demonstration
+- [~] 12.2 LangChain comparison and demonstration — as of 2026-12-02: step 1 (structured-output experiment, shared `ExtractionError`) and step 2 (first adapter draft, WIP) committed on `lesson-12.2-langchain-adapter`.
+- [ ] 12.3 Quantization and inference engines
+- [ ] 12.4 Fine-tune vs. RAG, and one LoRA run
 
 ## Milestone 13 — Portfolio and interviews
 - [ ] 13.1 Test whether the assistant helps a broker
@@ -76,3 +81,4 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 - 2026-11-20: Working on a Mac with no Ollama installed (`ollama` not on PATH, nothing on :11434). LM Studio runs `qwen/qwen3-14b` at `localhost:1234` (OpenAI-compatible `/v1/*`). Undecided: install Ollama, use the Linux machine, or switch 2.x to LM Studio.
 - Decision 2026-11-21: roadmap aligned with the 24-week study plan PDF (brief reference S25; suggested dates 2026-11-23 to 2027-05-09). Added lessons 7.4, 10.2, and Milestone 13; split 10 into 10.1/10.2 and 12 into 12.1/12.2; added curl, a keyword-search baseline, named AWS services, GitHub Actions, and Amplitude as a PostHog alternative. No completed lessons affected. The calendar in `CURRICULUM.md` gives the suggested order.
 - Decision 2026-11-23: Mac uses LM Studio via the `lmstudio` SDK (pinned in requirements.txt), Linux uses Ollama; machine is picked by `.env.mac` / `.env.linux`. Resolves the 2026-11-20 note.
+- Decision 2026-12-02: skills review against job-posting research (`docs/AI_CAREER_RESEARCH.md`). Added lessons 5.2 (asyncio), 12.3 (quantization, llama.cpp, vLLM), and 12.4 (fine-tune vs. RAG, LoRA); added steps to 6 (NumPy cosine similarity), 7.4 (OWASP lists, guardrails), 8 (50-case set, Pandas), 10.1 (Bedrock adapter, infrastructure as code), 10.2 (eval gate in GitHub Actions), and 11 (traces). Added an optional AWS second-project track (`docs/AI_PROJECT_IDEAS.md`). New packages at their stage: `numpy`, `pandas`, `boto3`, `opentelemetry-sdk` or `langfuse`, `peft`. No completed lessons affected. Current-lesson line corrected from 4.3 to 12.2 to match the work in progress.
